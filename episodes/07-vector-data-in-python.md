@@ -43,7 +43,10 @@ this workshop. The link to the original source can be found on the [setup page](
 
 ## Get the administration boundary of study area
 
-The first thing we want to do is to extract a polygon containing the boundary of the island of Rhodes from Greece. We will use `osmnx` to directly get the boundary we want from OpenStreetMap as a `GeoDataFrame`.
+The first thing we want to do is to extract a polygon representing the
+boundary of the Greek island of Rhodes. We will use `osmnx` to
+directly get the boundary we want from OpenStreetMap as a
+`GeoDataFrame`.
 
 ```python
 import osmnx
@@ -129,12 +132,19 @@ tags associated with that OpenStreetMap item. No matter what road you
 select, you should see that it has the ["highway"
 tag](https://wiki.openstreetmap.org/wiki/Key:highway). For the purpose
 of this study we are going to select all "key infrastructure", that is
-roads classified as primary, secondary, or tertiary. Selecting all of
-these roads using `osmnx` is straight forward, we use
+roads classified as primary, secondary, or tertiary. To select those
+roads with `osmnx`, we use
 
 ```python
 gdf_roads = osmnx.features_from_place("Rhodes", tags={"highway": ["primary", "secondary", "tertiary"]})
 ```
+
+This `GeoDataFrame` will contain a row for each OSM element with the
+highway tag equal to "primary", "secondary", or "tertiary". The
+`GeoDataFrame` will have many columns, one for each tag that is
+included in the data! A lot of the data may contain `NaN` (not a
+number) values, indicating that the tag isn't set for that particular
+element.
 
 We can explore it using the same commands as above:
 
