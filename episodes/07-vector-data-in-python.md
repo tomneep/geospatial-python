@@ -21,7 +21,7 @@ questions:
 
 In the preceding episodes, we have prepared, selected and downloaded raster data from before and after the wildfire event in the summer of 2023 on the Greek island of Rhodes. To evaluate the impact of this wildfire on the vital infrastructure and built-up areas we are going to create a subset of vector data representing these assets. In this episode you will learn how to extract vector data with specific characteristics like the type of attributes or their locations. The dataset that we will generate in this episode can lateron be confronted with scorched areas which we determine by analyzing the satellite images [Episode 9: Raster Calculations in Python](09-raster-calculations.md).
 
-We'll be examining vector datasets that represent the valuable assests of Rhodes. As mentioned in [Episode 2: Introduction to Vector Data](02-intro-vector-data.md), vector data uses points, lines, and polygons to depict specific features on the Earth's surface. These geographic elements can have one or more attributes, like 'name' and 'population' for a city. In this episode we'll be using two open data sources: the Database of Global Administrative Areas (GADM) dataset to generate a polygon for the island of Rhodes and and Open Street Map data for the vital infrastructure and valuable assets.
+We'll be examining vector datasets that represent the valuable assests of Rhodes. As mentioned in [Episode 2: Introduction to Vector Data](02-intro-vector-data.md), vector data uses points, lines, and polygons to depict specific features on the Earth's surface. These geographic elements can have one or more attributes, like 'name' and 'population' for a city. In this episode we'll use [OpenStreetMap](https://www.openstreetmap.org) data via the [`osmnx`](https://osmnx.readthedocs.io) package.
 
 To handle the vector data in python we use the package [`geopandas`](https://geopandas.org/en/stable/). This package allows us to open, manipulate, and write vector dataset through python.
 
@@ -43,78 +43,69 @@ this workshop. The link to the original source can be found on the [setup page](
 
 ## Get the administration boundary of study area
 
-The first thing we want to do is to extract a polygon containing the boundary of the island of Rhodes from Greece. For this we will use the [GADM dataset](https://gadm.org/download_country.html) layer `ADM_ADM_3.gpkg` for Greece. For your convenience we saved a copy at: `data/data/gadm/ADM_ADM_3.gpkg`
-We will use the `geopandas` package to load the file and use the `read_file` function [see](https://geopandas.org/en/stable/docs/user_guide/io.html). Note that geopandas is often abbreviated as gpd.
-
+The first thing we want to do is to extract a polygon containing the boundary of the island of Rhodes from Greece. We will use `osmnx` to directly get the boundary we want from OpenStreetMap as a `GeoDataFrame`.
 
 ```python
-import geopandas as gpd
-gdf_greece = gpd.read_file('data/gadm/ADM_ADM_3.gpkg')
+import osmnx
+gdf_rhodes = osmnx.geocode_to_gdf("Rhodes")
 ```
 
-We can print out the `gdf_greece`variable:
+We can print out the `gdf_rhodes` variable:
 
 ```python
-gdf_greece
+gdf_rhodes
 ```
 
 ```output
-GID_3 GID_0 COUNTRY    GID_1                       NAME_1  \
-0     GRC.1.1.1_1   GRC  Greece  GRC.1_1                       Aegean
-1     GRC.1.1.2_1   GRC  Greece  GRC.1_1                       Aegean
-2     GRC.1.1.3_1   GRC  Greece  GRC.1_1                       Aegean
-..            ...   ...     ...      ...                          ...
-324  GRC.8.2.24_1   GRC  Greece  GRC.8_1  Thessaly and Central Greece
-325  GRC.8.2.25_1   GRC  Greece  GRC.8_1  Thessaly and Central Greece
+                                            geometry  bbox_west  bbox_south  \
+0  MULTIPOLYGON (((27.68357 36.15271, 27.68381 36...  27.683572   35.876662
 
-                      NL_NAME_1      GID_2        NAME_2      NL_NAME_2  \
-0                        Αιγαίο  GRC.1.1_1  North Aegean  Βόρειο Αιγαίο
-1                        Αιγαίο  GRC.1.1_1  North Aegean  Βόρειο Αιγαίο
-2                        Αιγαίο  GRC.1.1_1  North Aegean  Βόρειο Αιγαίο
-..                          ...        ...           ...            ...
-324  Θεσσαλία και Στερεά Ελλάδα  GRC.8.2_1      Thessaly       Θεσσαλία
-325  Θεσσαλία και Στερεά Ελλάδα  GRC.8.2_1      Thessaly       Θεσσαλία
-...
-324  POLYGON ((22.81903 39.27344, 22.81884 39.27332...
-325  POLYGON ((23.21375 39.36514, 23.21272 39.36469...
+   bbox_east  bbox_north  place_id  osm_type  osm_id       lat        lon  \
+0  28.247628   36.458283  49967493  relation  452614  36.17253  27.919402
 
-[326 rows x 17 columns]
+   class    type  place_rank  importance addresstype    name  \
+0  place  island          17    0.657008      island  Rhodes
+
+             display_name
+0  Rhodes, Aegean, Greece
 ```
 
-The data are read into the variable fields as a `GeoDataFrame`. This is an extened data format of `pandas.DataFrame`, with an extra column `geometry`. To explore the dataframe you can call this variable just like a `pandas dataframe` by using functions like `.shape`, `.head` and `.tail` etc.
+The data are read into the variable fields as a `GeoDataFrame`. This is an extended data format of `pandas.DataFrame`, with an extra column `geometry`. To explore the dataframe you can call this variable just like a `pandas dataframe` by using functions like `.shape`, `.head` and `.tail` etc.
 
 To visualize the polygons we can use the [`plot()`](https://geopandas.org/en/stable/docs/user_guide/mapping.html) function to the `GeoDataFrame` we have loaded `gdf_greece`:
 
 ```python
-gdf_greece.plot()
+gdf_rhodes.plot()
 ```
 
-![](fig/E07/greece_administration_areas.png){alt="greece_administrations"}
+![](fig/E07/rhodes_island.png){alt="rhodes_island"}
 
 
 If you want to interactively explore your data you can use the [`.explore`](https://geopandas.org/en/stable/docs/user_guide/interactive_mapping.html) function in geopandas:
 
 ```python
-gdf_greece.explore()
+gdf_rhodes.explore()
 ```
-In this interactive map you can easily zoom in and out and hover over the polygons to see which attributes, stored in the rows of your GeoDataFrame, are related to each polygon.
-
-Next, we'll focus on isolating the administrative area of Rhodes Island. Once you hover over the polygon of Rhodos (the relatively big island to the east) you will find out that the label `Rhodos` is stored in the `NAME_3` column of `gdf_greece`, where Rhodes Island is listed as `Rhodos`. Since our goal is to have a boundary of Rhodes, we'll now create a new variable that exclusively represents Rhodes Island.
-
-To select an item in our GeoDataFrame with a specific value is done the same way in which this is done in a pandas `DataFrame` using [`.loc`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html).
+In this interactive map you can easily zoom in and out and hover over the polygon to see which attributes are stored in your GeoDataFrame. We can also see that we have the right Rhodes! This is not guaranteed, for example should you want to study Paris, Texas, you can imagine that you will have to be more specific in your search than simply
 
 ```python
-gdf_rhodes = gdf_greece.loc[gdf_greece['NAME_3']=='Rhodos']
+osmnx.geocode_to_gdf("Paris")
 ```
 
-And we can plot the overview by (or show it interactively using `.explore`):
+We can get different areas by making our search more specific. For example to get the entire Municipality of Rhodes (which includes some additional small islands) we use
+
 ```python
-gdf_rhodes.plot()
+osmnx.geocode_to_gdf("Municipality of Rhodes")
 ```
 
-![](fig/E07/rhodes_administration_areas.png){alt="rhodes_administrations"}
+and if we wanted the city of Rhodes we can use
 
-Now that we have the administrative area of Rhodes Island. We can use the `to_file()` function save this file for future use.
+```python
+osmnx.geocode_to_gdf({"city": "Rhodes", "country": "Greece"})
+```
+
+Now that we have the area of Rhodes, we can use the `to_file()`
+function save this file for future use.
 
 ```python
 gdf_rhodes.to_file('rhodes.gpkg')
@@ -126,18 +117,23 @@ gdf_rhodes.to_file('rhodes.gpkg')
 
 Now that we have the boundary of our study area, we will make use this to select the main roads in our study area. We will make the following processing steps:
 
-1. Select roads of study area
-2. Select key infrastruture: 'primary', 'secondary', 'tertiary'
-3. Create a 100m buffer around the rounds. This buffer will be regarded as the infrastructure region. (note that this buffer is arbitrary and can be changed afterwards if you want!)
+1. Select key infrastruture of study area
+2. Create a 100m buffer around the rounds. This buffer will be regarded as the infrastructure region. (note that this buffer is arbitrary and can be changed afterwards if you want!)
 
-#### Step 1: Select roads of study area
+#### Step 1: Select key infrastructure of study area
 
-For this workshop, in particular to not have everyone downloading too much data, we created a subset of the [Openstreetmap](https://www.openstreetmap.org/) data we downloaded for Greece from [the Geofabrik](https://download.geofabrik.de/europe.html). This data comes in the form of a shapefile (see [episode 2](02-intro-vector-data.md)) from which we extracted all the roads for `Rhodes` and some surrounding islands. The data is stored in the osm folder as `osm_roads.gpkg`, but contains *all* the roads on the island (so also hiking paths, private roads etc.), whereas we in particular are interested in the key infrastructure which we consider to be roads classified as primary, secondary or tertiary roads.
-
-Let's load the file and plot it:
+To get the roads of Rhodes using `osmnx`, we first need to identify
+the OpenStreetMap tag that all roads share. In OpenStreetMap find a
+road and use the "Query features" functionality. This shows us the
+tags associated with that OpenStreetMap item. No matter what road you
+select, you should see that it has the ["highway"
+tag](https://wiki.openstreetmap.org/wiki/Key:highway). For the purpose
+of this study we are going to select all "key infrastructure", that is
+roads classified as primary, secondary, or tertiary. Selecting all of
+these roads using `osmnx` is straight forward, we use
 
 ```python
-gdf_roads = gpd.read_file('data/osm/osm_roads.gpkg')
+gdf_roads = osmnx.features_from_place("Rhodes", tags={"highway": ["primary", "secondary", "tertiary"]})
 ```
 
 We can explore it using the same commands as above:
@@ -146,63 +142,10 @@ We can explore it using the same commands as above:
 gdf_roads.plot()
 ```
 
-![](fig/E07/greece_highways.png){alt="greece_highways"}
+![](fig/E07/rhodes_roads.png){alt="rhodes_roads"}
 
-As you may have noticed, loading and plotting `osm_roads.gpkg` takes a bit long. This is because the file contains all the roads of Rhodos and some surrounding islands as well. Since we are only interested in the roads on Rhodes Island. We will use the [`mask`](https://geopandas.org/en/stable/docs/user_guide/io.html) parameter of the `read_file()` function to load only the roads on Rhodes Island.
 
-Now let us overwrite the GeoDataframe `gdf_roads` using the mask with the GeoDataFrame `gdf_rhodes` we created above.
-
-```python
-gdf_roads = gpd.read_file('data/osm/osm_roads.gpkg', mask=gdf_rhodes)
-```
-
-Now let us explore these roads using `.explore` (or `.plot`):
-
-```python
-gdf_roads.explore()
-```
-
-![](fig/E07/rhodes_highways.png){alt="rhodes_highways"}
-
-#### Step 2: Select key infrastruture
-
-As you will find out while exploring the roads dataset, information about the type of roads is stored in the `fclass` column. To get an overview of the different values that are present in the collumn `fclass` , we can use the [`unique()`](https://pandas.pydata.org/docs/reference/api/pandas.unique.html) function from pandas:
-
-```python
-gdf_roads['fclass'].unique()
-```
-
-```output
-array(['residential', 'service', 'unclassified', 'footway',
-       'track_grade4', 'primary', 'track', 'tertiary', 'track_grade3',
-       'path', 'track_grade5', 'steps', 'secondary', 'primary_link',
-       'track_grade2', 'track_grade1', 'pedestrian', 'tertiary_link',
-       'secondary_link', 'living_street', 'cycleway'], dtype=object)
-```
-
-It seems the variable `gdf_roads` contains all kind of hiking paths and footpaths as well. Since we are only interested in vital infrastructure, classified as "primary", "secondary" and "tertiary" roads, we need to make a subselection.
-
-Let us first create a list with the labels we want to select.
-
-```python
-key_infra_labels = ['primary', 'secondary', 'tertiary']
-```
-
-Now we are using this list make a subselection of the key infrastructure using pandas´ [`.isin` function](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.isin.html).
-
-```python
-key_infra = gdf_roads[gdf_roads['fclass'].isin(key_infra_labels)]
-```
-
-We can plot the key infrastructure :
-
-```python
-key_infra.plot()
-```
-
-![](fig/E07/rhodes_infra_highways.png){alt="rhodes_infra_highways"}
-
-#### Step 3: Create a 100m buffer around the key infrastructure
+#### Step 2: Create a 100m buffer around the key infrastructure
 
 Now that we selected the key infrastructure, we want to create a 100m buffer around them. This buffer will be regarded as the infrastructure region.
 
@@ -213,7 +156,7 @@ To project our data we use [.to_crs](https://geopandas.org/en/stable/docs/refere
 
 ```python
 epsg_code = 32631
-key_infra_meters = key_infra.to_crs(epsg_code)
+key_infra_meters = gdf_roads.to_crs(epsg_code)
 ```
 Now that our data is projected, we can create a buffer. For this we make use of [geopandas´ .buffer function](https://geopandas.org/en/stable/docs/user_guide/geometric_manipulations.html#GeoSeries.buffer) :
 
@@ -223,18 +166,19 @@ key_infra_meters_buffer
 ```
 
 ```output
-53       POLYGON ((2779295.383 4319805.295, 2779317.029...
-54       POLYGON ((2779270.962 4319974.441, 2779272.393...
-55       POLYGON ((2779172.341 4319578.062, 2779165.312...
-84       POLYGON ((2779615.109 4319862.058, 2779665.519...
-140      POLYGON ((2781330.698 4320046.538, 2781330.749...
-                               ...
-19020    POLYGON ((2780193.230 4337691.133, 2780184.279...
-19021    POLYGON ((2780330.823 4337772.262, 2780324.966...
-19022    POLYGON ((2780179.850 4337917.135, 2780188.871...
-19024    POLYGON ((2780516.550 4339028.863, 2780519.340...
-19032    POLYGON ((2780272.050 4338213.937, 2780274.519...
-Length: 1386, dtype: geometry
+element  id
+way      16227449      POLYGON ((2775826.171 4301093.817, 2775826.588...
+         23857290      POLYGON ((2779112.985 4324354.357, 2779108.587...
+         23857299      POLYGON ((2780804.183 4323999.983, 2780817.907...
+         23857798      POLYGON ((2779694.118 4324442.062, 2779695.972...
+         23886864      POLYGON ((2779728.512 4324504.009, 2779723.279...
+                                             ...
+         1421333576    POLYGON ((2779741.465 4343498.846, 2779737.51 ...
+         1427367408    POLYGON ((2776193.784 4332921.211, 2776203.207...
+         1427367410    POLYGON ((2776216.001 4332728.573, 2776212.604...
+         1427367412    POLYGON ((2776244.303 4332939.135, 2776312.669...
+         1454525058    POLYGON ((2748832.697 4299996.89, 2748832.611 ...
+Length: 1449, dtype: geometry
 ```
 
 Note that the type of the `key_infra_meters_buffer` is a `GeoSeries` and not a `GeoDataFrame`. This is because the `buffer()` function returns a `GeoSeries` object. You can check that by calling the type of the variable.
@@ -251,7 +195,7 @@ Now that we have a buffer, we can convert it back to the geographic coordinate s
 
 
 ```python
-key_infra_buffer = key_infra_meters_buffer.to_crs(key_infra.crs)
+key_infra_buffer = key_infra_meters_buffer.to_crs(gdf_roads.crs)
 key_infra_buffer
 ```
 
@@ -283,22 +227,15 @@ print(key_infra.crs)
 EPSG:4326
 ```
 
-Reprojecting and buffering our data is something that we are going to do multiple times during this episode. To avoid have to call the same functions multiple times it would make sense to create a function. Therefore, let us create a function in which we can add the buffer as a variable.
+### Get built-up regions from OpenStreetMap
 
-```python
-def buffer_crs(gdf, size, meter_crs=32631, target_crs=4326):
-    return gdf.to_crs(meter_crs).buffer(size).to_crs(target_crs)
-```
-
-For example, we can use this function to create a 200m buffer around the infrastructure the key infrastructure by doing:
-
-```python
-key_infra_buffer_200 = buffer_crs(key_infra, 200)
-```
-
-### Get built-up regions from Open Street Map (OSM)
-
-Now that we have a buffered dataset for the key infrastructure of Rhodes, our next step is to create a dataset with all the built-up areas. To do so we will use the land use data from OSM, which we prepared for you in the file `data/osm_landuse.gpkg`. This file includes the land use data for the entire Greece. We assume the built-up regions to be the union of three types of land use: "commercial", "industrial", and "residential".
+Now that we have a buffered dataset for the key infrastructure of
+Rhodes, our next step is to create a dataset with all the built-up
+areas. We can do this in the same way that we retrieved the road data,
+by using the [landuse
+tag](https://wiki.openstreetmap.org/wiki/Key:landuse). We assume the
+built-up regions to be the union of three types of land use:
+"commercial", "industrial", and "residential".
 
 Note that for the simplicity of this course, we limit the built-up regions to these three types of land use. In reality, the built-up regions can be more complex also there is definately more high quality (e.g. local government).
 
@@ -307,49 +244,32 @@ Now it will be up to you to create a dataset with valueable assets. You should b
 :::challenge
 ## Exercise: Get the built-up regions
 
-Create a `builtup_buffer` from the file `data/osm/osm_landuse.gpkg` by the following steps:
+Create a `builtup_buffer` of land-use using the following steps:
 
-1. Load the land use data from `data/osm/osm_landuse.gpkg` and mask it with the administrative boundary of Rhodes Island (`gdf_rhodes`).
-2. Select the land use data for "commercial", "industrial", and "residential".
-3. Create a 10m buffer around the land use data.
-4. Visualize the results.
+1. Select the land use data for "commercial", "industrial", and "residential".
+2. Create a 10m buffer around the land use data.
+3. Visualize the results.
 
 After completing the exercise, answer the following questions:
 
-1. How many unique land use types are there in `osm_landuse.gpkg`?
+1. You can select all landuse types using `tags={"landuse": True}`. How many unique land use types are there?
 2. After selecting the three types of land use, how many entries (rows) are there in the results?
-
-Hints:
-
-- `data/osm_landuse.gpkg` contains the land use data for the entire Greece. Use the administrative boundary of Rhodes Island (`gdf_rhodes`) to select the land use data for Rhodes Island.
-- The land use attribute is stored in the `fclass` column.
-- Reuse `buffer_crs` function to create the buffer.
 
 ::::solution
 ```python
-# Read data with a mask of Rhodes
-gdf_landuse = gpd.read_file('./data/osm/osm_landuse.gpkg', mask=gdf_rhodes)
-
-# Find number of unique landuse types
-print(len(gdf_landuse['fclass'].unique()))
-
-# Extract built-up regions
+# Define the landuses we want to select
 builtup_labels = ['commercial', 'industrial', 'residential']
-builtup = gdf_landuse[gdf_landuse['fclass'].isin(builtup_labels)]
 
-# Create 10m buffer around the built-up regions
-builtup_buffer = buffer_crs(builtup, 10)
+builtup = osmnx.features_from_place("Rhodes", tags={"landuse": builtup_labels})
+
+# Create 10m buffer around the built-up regions in the correct CRS then convert back
+builtup_buffer = builtup.to_crs(epsg_code).buffer(10).to_crs(builtup.crs)
 
 # Get the number of entries
 print(len(builtup_buffer))
 
 # Visualize the buffer
 builtup_buffer.plot()
-```
-
-```output
-19
-1349
 ```
 
 ![](fig/E07/rhodes_builtup_buffer.png){alt="rhodes_builtup_buffer"}
