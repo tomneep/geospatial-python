@@ -132,8 +132,8 @@ tags associated with that OpenStreetMap item. No matter what road you
 select, you should see that it has the ["highway"
 tag](https://wiki.openstreetmap.org/wiki/Key:highway). For the purpose
 of this study we are going to select all "key infrastructure", that is
-roads classified as primary, secondary, or tertiary. To select those
-roads with `osmnx`, we use
+roads classified as primary, secondary, or tertiary (Rhodes has no
+motorways). To select those roads with `osmnx`, we use
 
 ```python
 gdf_roads = osmnx.features_from_place("Rhodes", tags={"highway": ["primary", "secondary", "tertiary"]})
@@ -159,7 +159,7 @@ gdf_roads.plot()
 
 Now that we selected the key infrastructure, we want to create a 100m buffer around them. This buffer will be regarded as the infrastructure region.
 
-As you might have notice, the numbers on the x and y axis of our plots represent Lon Lat coordinates, meaning that the data is not yet projected. The current data has a geographic coordinate system with measures in degrees but not meter. Creating a buffer of 100 meters is not possible. Therfore, in order to create a 100m buffer, we first need to project our data. In our case we decided to project the data as
+As you might have notice, the numbers on the *x* and *y* axis of our plots represent longitude--latitude coordinates, meaning that the data is not yet projected. The current data has a geographic coordinate system with measures in degrees but not meters. Creating a buffer of 100 meters is not possible. Therfore, in order to create a 100m buffer, we first need to project our data. In our case we decided to project the data as
 WGS 84 / UTM zone 31N, with EPSG code 32631 ([see chapter 03 for more information about the CRS and EPSG codes](/episodes/03-crs.md).
 
 To project our data we use [.to_crs](https://geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.to_crs.html). We first define a variable with the EPSG value (in our case 32631), which we then us in the to_crs function.
@@ -329,7 +329,7 @@ gdf_assets.to_file('assets.gpkg')
 
 
 :::keypoints
-- Load spatial objects into Python with `geopandas.read_file()` function.
+- Use `osmnx` to download OpenStreetMap data.
 - Spatial objects can be plotted directly with `GeoDataFrame`'s `.plot()` method.
 - Convert CRS of spatial objects with `.to_crs()`. Note that this generates a `GeoSeries` object.
 - Create a buffer of spatial objects with `.buffer()`.
