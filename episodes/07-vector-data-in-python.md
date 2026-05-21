@@ -34,13 +34,6 @@ To handle the vector data in python we use the package [`geopandas`](https://geo
 - A `GeoSeries` is a `Series` object designed to store shapely geometry objects.
 - A `GeoDataFrame` is an extended `pandas.DataFrame` that includes a column with geometry objects, which is a `GeoSeries`.
 
-:::callout
-## Introduce the Vector Data
-
-In this episode, we will use the downloaded vector data from the `data` directory. Please refer to the [setup page](../learners/setup.md) on where to download the data. Note that we manipulated that data a little for the purposes of
-this workshop. The link to the original source can be found on the [setup page](../learners/setup.md).
-:::
-
 ## Get the administration boundary of study area
 
 The first thing we want to do is to extract a polygon representing the
@@ -53,10 +46,14 @@ import osmnx
 gdf_rhodes = osmnx.geocode_to_gdf("Rhodes")
 ```
 
+The `osmnx.geocode_to_gdf` function uses the [Nominatim
+API](https://nominatim.openstreetmap.org/ui/search.html) to find
+places matching the query.
+
 We can print out the `gdf_rhodes` variable:
 
 ```python
-gdf_rhodes
+print(gdf_rhodes)
 ```
 
 ```output
@@ -136,7 +133,10 @@ roads classified as primary, secondary, or tertiary (Rhodes has no
 motorways). To select those roads with `osmnx`, we use
 
 ```python
-gdf_roads = osmnx.features_from_place("Rhodes", tags={"highway": ["primary", "secondary", "tertiary"]})
+gdf_roads = osmnx.features_from_place(
+    "Rhodes",
+    tags={"highway": ["primary", "secondary", "tertiary"]}
+)
 ```
 
 This `GeoDataFrame` will contain a row for each OSM element with the
